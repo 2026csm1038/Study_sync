@@ -115,7 +115,7 @@ def test_login_is_required(env):
 
 
 def test_invalid_details_are_rejected_before_drive_upload(env):
-    response = upload(env, exam="Quiz")
+    response = upload(env, exam="Pop Quiz")
     assert response.status_code == 422
     env.drive_upload.assert_not_called()
 

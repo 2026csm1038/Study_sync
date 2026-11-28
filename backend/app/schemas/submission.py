@@ -7,7 +7,7 @@ from uuid import UUID
 from .course import _clean_code
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-ExamType = Literal["Midsem", "Endsem", "Lab Test", "Tutorials"]
+ExamType = Literal["Midsem", "Endsem", "Lab Test", "Tutorials", "Quiz"]
 SubmissionStatus = Literal["pending", "approved", "rejected", "deleted"]
 FIRST_YEAR = 2000
 

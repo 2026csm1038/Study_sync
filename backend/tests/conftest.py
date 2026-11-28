@@ -82,8 +82,8 @@ class FakeQuery:
             for r in matched:
                 self.rows.remove(r)
         if self.order_by:
-            matched = sorted(matched, key=lambda r: str(r[self.order_by]))
-        return NS(data=[dict(r) for r in matched])
+            matched = sorted(matched, key=lambda r: str(r.get(self.order_by) or ""))
+        return NS(data=[dict(r) for r in matched], count=len(matched))
 
 
 def make_course(code, name, dept=DEPT_CSE, semester=3, active=True):

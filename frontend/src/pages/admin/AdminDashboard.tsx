@@ -1,10 +1,15 @@
 import {
+  CheckCircle2,
   CircleHelp,
   ClipboardList,
   CloudUpload,
   FileCheck,
   FileText,
   GraduationCap,
+  Hourglass,
+  ListChecks,
+  Trash2,
+  XCircle,
   Users,
   type LucideIcon,
 } from 'lucide-react'
@@ -15,9 +20,12 @@ import { SHOW_SAMPLE_DATA } from '../../lib/demo'
 
 /* ------------------------------------------------------------------ types -- */
 
-type ActivityKind = 'uploaded' | 'course_added'
+type ActivityKind = 'uploaded' | 'requested' | 'course_added' | 'approved' | 'rejected' | 'removed'
 
-type Activity = { id: string; kind: ActivityKind; text: string; actor: string | null; at: string }
+/** Which tab of Recent Activity a line belongs to. */
+type Audience = 'admin' | 'student'
+
+type Activity = { id: string; kind: ActivityKind; audience: Audience; text: string; actor: string | null; at: string }
 
 /** The response of GET /api/admin/dashboard. */
 export type DashboardData = {
@@ -30,18 +38,28 @@ export type DashboardData = {
 
 /* ------------------------------------------------------------------- data -- */
 
-// The four paper types the database knows (same list as the Page 3 filters).
+// The paper types the database knows (same list as the Page 3 filters).
 const TYPES: { label: string; color: string; icon: LucideIcon }[] = [
   { label: 'Midsem', color: '#5c4ee5', icon: FileText },
   { label: 'Endsem', color: '#3b82f6', icon: FileCheck },
   { label: 'Lab Test', color: '#34c38f', icon: ClipboardList },
   { label: 'Tutorials', color: '#f59e0b', icon: CircleHelp },
+  { label: 'Quiz', color: '#ec4899', icon: ListChecks },
 ]
 
 const ACTIVITY_ICON: Record<ActivityKind, { icon: LucideIcon; className: string }> = {
   uploaded: { icon: FileText, className: '' },
+  requested: { icon: Hourglass, className: 'ad-act-pending' },
   course_added: { icon: GraduationCap, className: '' },
+  approved: { icon: CheckCircle2, className: 'ad-act-approved' },
+  rejected: { icon: XCircle, className: 'ad-act-rejected' },
+  removed: { icon: Trash2, className: 'ad-act-rejected' },
 }
+
+const ACTIVITY_TABS: { audience: Audience; label: string; empty: string }[] = [
+  { audience: 'admin', label: 'Admin activity', empty: 'No admin activity yet.' },
+  { audience: 'student', label: 'Student activity', empty: 'No student activity yet.' },
+]
 
 // Sample numbers for screenshots only. Shown when SHOW_SAMPLE_DATA is true (lib/demo.ts).
 const SAMPLE: DashboardData = {
@@ -50,15 +68,13 @@ const SAMPLE: DashboardData = {
   total_resources: 415,
   resources_by_type: { Midsem: 150, Endsem: 180, 'Lab Test': 40, Tutorials: 45 },
   recent_activity: [
-    { id: '1', kind: 'uploaded', text: 'CSE201 Midsem 2026 uploaded and published', actor: 'Student', at: new Date().toISOString() },
-    { id: '2', kind: 'course_added', text: 'New course added: MAT201', actor: null, at: new Date(Date.now() - 26 * 3600e3).toISOString() },
-    { id: '3', kind: 'uploaded', text: 'CSE204 Lab Test 2025 uploaded and published', actor: 'Student', at: '2025-05-12T10:00:00Z' },
-    { id: '4', kind: 'course_added', text: 'New course added: PHY201', actor: null, at: '2025-05-11T10:00:00Z' },
-    { id: '5', kind: 'uploaded', text: 'CSE202 Tutorials 2025 uploaded and published', actor: 'Student', at: '2025-05-10T10:00:00Z' },
+    { id: '1', kind: 'uploaded', audience: 'student', text: 'CSE201 Midsem 2026 uploaded and published', actor: 'Student', at: new Date().toISOString() },
+    { id: '2', kind: 'course_added', audience: 'admin', text: 'New course added: MAT201', actor: null, at: new Date(Date.now() - 26 * 3600e3).toISOString() },
+    { id: '3', kind: 'requested', audience: 'student', text: 'PHY101 Midsem 2025 submitted for approval', actor: 'Student', at: '2025-05-12T10:00:00Z' },
+    { id: '4', kind: 'approved', audience: 'admin', text: 'Approved request: PHY101 Midsem 2025', actor: 'Admin', at: '2025-05-11T10:00:00Z' },
+    { id: '5', kind: 'removed', audience: 'admin', text: 'Removed CSE202 Tutorials 2025', actor: 'Admin', at: '2025-05-10T10:00:00Z' },
   ],
 }
-
-const VISIBLE_ACTIVITY = 4
 
 const fmt = (n: number | null) => (n === null ? '—' : n.toLocaleString('en-IN'))
 
@@ -79,7 +95,7 @@ function formatWhen(iso: string): string {
 export default function AdminDashboard() {
   const [data, setData] = useState<DashboardData | null>(SHOW_SAMPLE_DATA ? SAMPLE : null)
   const [error, setError] = useState('')
-  const [visible, setVisible] = useState(VISIBLE_ACTIVITY)
+  const [tab, setTab] = useState<Audience>('admin')
 
   useEffect(() => {
     if (SHOW_SAMPLE_DATA) return
@@ -112,10 +128,12 @@ export default function AdminDashboard() {
           .join(', ')
       : '#e6e8f2 0% 100%'
 
-  const activity = data?.recent_activity ?? []
+  const allActivity = data?.recent_activity ?? []
+  const activity = allActivity.filter((item) => item.audience === tab)
+  const tabInfo = ACTIVITY_TABS.find((t) => t.audience === tab)!
 
   return (
-    <div className="st-page">
+    <div className="st-page st-page-fixed">
       <header>
         <h1>Admin Dashboard</h1>
         <p className="st-sub">Manage StudySync academic resources and platform content.</p>
@@ -152,35 +170,45 @@ export default function AdminDashboard() {
       </section>
 
       <div className="ad-panels">
-        <section className="ad-panel" aria-label="Recent activity">
+        <section className="ad-panel ad-panel-activity" aria-label="Recent activity">
           <h2>Recent Activity</h2>
+          <div className="ad-tabs" role="tablist" aria-label="Recent activity type">
+            {ACTIVITY_TABS.map(({ audience, label }) => (
+              <button
+                key={audience}
+                type="button"
+                role="tab"
+                id={`ad-tab-${audience}`}
+                aria-selected={tab === audience}
+                aria-controls="ad-activity-list"
+                className={`ad-tab${tab === audience ? ' ad-tab-active' : ''}`}
+                onClick={() => setTab(audience)}
+              >
+                {label}
+                <span>{allActivity.filter((item) => item.audience === audience).length}</span>
+              </button>
+            ))}
+          </div>
           {activity.length === 0 ? (
-            <p className="ad-empty">{data ? 'No recent activity yet.' : error ? 'Not available.' : 'Loading…'}</p>
+            <p className="ad-empty">{data ? tabInfo.empty : error ? 'Not available.' : 'Loading…'}</p>
           ) : (
-            <>
-              <ul className="ad-activity">
-                {activity.slice(0, visible).map((item) => {
-                  const { icon: Icon, className } = ACTIVITY_ICON[item.kind]
-                  return (
-                    <li key={item.id}>
-                      <div className={`ad-activity-icon ${className}`}>
-                        <Icon size={18} aria-hidden="true" />
-                      </div>
-                      <div className="ad-activity-text">
-                        <strong>{item.text}</strong>
-                        {item.actor && <small>by {item.actor}</small>}
-                      </div>
-                      <span>{formatWhen(item.at)}</span>
-                    </li>
-                  )
-                })}
-              </ul>
-              {activity.length > visible && (
-                <button type="button" className="ad-more" onClick={() => setVisible(activity.length)}>
-                  show more
-                </button>
-              )}
-            </>
+            <ul className="ad-activity" id="ad-activity-list" role="tabpanel" aria-labelledby={`ad-tab-${tab}`}>
+              {activity.map((item) => {
+                const { icon: Icon, className } = ACTIVITY_ICON[item.kind]
+                return (
+                  <li key={item.id}>
+                    <div className={`ad-activity-icon ${className}`}>
+                      <Icon size={18} aria-hidden="true" />
+                    </div>
+                    <div className="ad-activity-text">
+                      <strong>{item.text}</strong>
+                      {item.actor && <small>by {item.actor}</small>}
+                    </div>
+                    <span>{formatWhen(item.at)}</span>
+                  </li>
+                )
+              })}
+            </ul>
           )}
         </section>
 

@@ -194,7 +194,7 @@ def test_paging_works_together_with_filters(renv):
 # ------------------------------------------------------------ validation ---
 
 @pytest.mark.parametrize("params", [
-    {"exam_type": "Quiz"}, {"content_type": "Solution"}, {"semester": 0}, {"semester": 13},
+    {"exam_type": "Pop Quiz"}, {"content_type": "Solution"}, {"semester": 0}, {"semester": 13},
     {"limit": 0}, {"limit": 101}, {"offset": -1}, {"course_id": "not-a-uuid"}, {"department_id": "nope"},
 ])
 def test_bad_parameters_are_rejected(renv, params):
