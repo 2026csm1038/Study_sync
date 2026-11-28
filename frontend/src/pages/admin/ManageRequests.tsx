@@ -82,7 +82,7 @@ export default function ManageRequests() {
     ].some((value) => String(value ?? '').toLocaleLowerCase().includes(term)))
   }, [items, search])
 
-  return <div className="st-page">
+  return <div className="st-page st-page-fixed">
     {toast && <div className="rq-toast" role="status"><CircleCheck size={22} aria-hidden="true" /><strong>{toast}</strong></div>}
     <header>
       <h1>Manage Requests</h1>
@@ -104,7 +104,7 @@ export default function ManageRequests() {
     </label>
 
     {error && <p className="rq-error" role="alert">{error}</p>}
-    <div className="rq-card">
+    <div className="rq-card st-fill">
       {loading ? <p className="rq-empty">Loading…</p> : filteredItems.length === 0 ?
         <p className="rq-empty">{items.length === 0 ? (tab === 'pending' ? 'No requests are waiting for review.' : `No ${tab} requests yet.`) : 'No requests match your search.'}</p> :
         <div className="rq-scroll"><table className="rq-table">

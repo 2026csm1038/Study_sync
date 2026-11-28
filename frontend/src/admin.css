@@ -1,7 +1,7 @@
 ﻿/* Admin pages (Page 5 onward). Every class starts with ad- . The sidebar and page shell reuse the st- classes from student.css. */
 
 /* ---------- stat cards ---------- */
-.ad-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; margin-bottom: 28px; }
+.ad-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-bottom: 28px; }
 .ad-stat { display: flex; align-items: center; gap: 12px; padding: 16px; background: #fff; border: 1px solid var(--border); border-radius: 14px; }
 .ad-stat-icon { width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center; border-radius: 12px; background: var(--lavender); color: var(--purple); }
 .ad-stat strong { display: block; font-size: 24px; line-height: 1.1; color: var(--dark); }
@@ -50,9 +50,8 @@
 .ad-legend span { flex: 1; }
 .ad-legend em { width: 40px; font-style: normal; font-size: 12px; color: var(--muted); text-align: right; }
 
-@media (max-width: 1250px) { .ad-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 900px) { .ad-panels { grid-template-columns: 1fr; } }
-@media (max-width: 720px) { .ad-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ad-overview { flex-direction: column; align-items: flex-start; } }
+@media (max-width: 720px) { .ad-overview { flex-direction: column; align-items: flex-start; } }
 
 
 
@@ -278,3 +277,38 @@
 }
 .mc-form-error { margin: 0 0 12px; padding: 10px 14px; background: #fdeeee; border: 1px solid #f3c4c4; border-radius: 10px; color: #a12a2a; font-size: 13px; line-height: 1.45; }
 .mc-modal-button:disabled { opacity: .55; cursor: not-allowed; }
+
+
+/* ---------- Dashboard: Recent Activity tabs + scroll ---------- */
+.ad-tabs { display: inline-flex; gap: 4px; margin-bottom: 12px; padding: 4px; background: #f1f2f9; border-radius: 11px; align-self: flex-start; }
+.ad-tab { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 700; transition: background .15s, color .15s; }
+.ad-tab:hover { color: var(--dark); }
+.ad-tab span { min-width: 20px; padding: 1px 6px; border-radius: 999px; background: #e3e5f1; color: var(--muted); font-size: 11px; text-align: center; }
+.ad-tab-active { background: #fff; color: var(--purple); box-shadow: 0 1px 3px rgba(23, 32, 51, .1); }
+.ad-tab-active span { background: var(--lavender-2); color: var(--purple); }
+.ad-act-pending { background: #fff4d6; color: #a86a00; }
+
+.st-page-fixed .ad-panels { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+.st-page-fixed .ad-panel { min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.st-page-fixed .ad-panel-activity .ad-activity { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; scrollbar-width: thin; scrollbar-color: #c9cce0 transparent; }
+.st-page-fixed .ad-panel:not(.ad-panel-activity) { overflow-y: auto; }
+@media (max-width: 900px) {
+  .st-page-fixed .ad-panels { grid-template-rows: none; overflow-y: auto; }
+  .st-page-fixed .ad-panel { overflow: visible; }
+  .st-page-fixed .ad-panel-activity .ad-activity { max-height: 340px; }
+}
+
+/* ---------- Manage Courses / Requests: heading stays, only the rows scroll ---------- */
+.st-page-fixed .mc-table-card, .st-page-fixed .rq-card.st-fill { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+.st-page-fixed .rq-card.st-fill { padding: 0; }
+.st-page-fixed .mc-table-scroll, .st-page-fixed .rq-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: #c9cce0 transparent; }
+.mc-table thead th, .rq-table thead th { position: sticky; top: 0; z-index: 1; background: #f8f9fe; }
+.st-page-fixed > .rq-card.st-fill { margin-bottom: 0; }
+
+/* seven tiles (students, courses and the five paper types) share one row on laptop-sized screens */
+@media (min-width: 1200px) {
+  .ad-stats { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+  .ad-stat { padding: 14px 12px; gap: 10px; }
+  .ad-stat-icon { width: 38px; height: 38px; }
+  .ad-stat strong { font-size: 21px; }
+}

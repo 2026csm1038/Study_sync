@@ -58,15 +58,17 @@ export default function AdminProfile() {
       .finally(() => setLoading(false))
   }, [])
 
-  return <div className="st-page">
+  return <div className="st-page st-page-fixed">
     <header>
       <h1>Profile</h1>
       <p className="st-sub">A read-only record of the new course requests you have reviewed.</p>
     </header>
+    <div className="st-fill">
     {error && <p className="rq-error" role="alert">{error}</p>}
     {loading ? <p className="rq-empty">Loading…</p> : <>
       <Section title="Approved requests" action="approved" rows={items.filter((i) => i.status === 'approved')} />
       <Section title="Rejected requests" action="rejected" rows={items.filter((i) => i.status === 'rejected')} />
     </>}
+    </div>
   </div>
 }

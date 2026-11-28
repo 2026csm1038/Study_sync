@@ -1,8 +1,10 @@
+import { useDialog } from '../../components/DialogProvider'
 import {
   ChevronDown,
   BookOpen,
   CheckCircle2,
   ClipboardList,
+  ListChecks,
   FileCheck,
   FileText,
   Files,
@@ -47,10 +49,10 @@ export type ResourceResult = {
 
 /* -------------------------------------------------------- filter options -- */
 // Static lists taken from the wireframe. Change them here only.
-const CONTENT_TYPES = ['Midsem', 'Endsem', 'Lab Test', 'Tutorials']
+const CONTENT_TYPES = ['Midsem', 'Endsem', 'Lab Test', 'Tutorials', 'Quiz']
 const YEARS = ['2026', '2025', '2024', '2023']
 const SEMESTERS = ['1', '2', '3', '4', '5', '6', '7', '8']
-const EXAM_TYPES = ['Midsem', 'Endsem', 'Lab Test', 'Tutorials']
+const EXAM_TYPES = ['Midsem', 'Endsem', 'Lab Test', 'Tutorials', 'Quiz']
 
 const PAGE_SIZE = 50 // papers per request; "Load more" fetches the next 50
 
@@ -68,6 +70,7 @@ const TYPE_STYLE: Record<string, { icon: LucideIcon; className: string }> = {
   Endsem: { icon: FileCheck, className: 'st-tag-solution' },
   'Lab Test': { icon: ClipboardList, className: 'st-tag-assignment' },
   Tutorials: { icon: BookOpen, className: 'st-tag-quiz' },
+  Quiz: { icon: ListChecks, className: 'st-tag-quiz' },
 }
 
 /* ------------------------------------------------------------- components -- */
@@ -99,6 +102,7 @@ function FilterSelect(props: {
 
 
 function ResultRow({ item }: { item: ResourceResult }) {
+  const dialog = useDialog()
   const style = TYPE_STYLE[item.resource_type] ?? TYPE_STYLE.Midsem
   const Icon = style.icon
   const [opening, setOpening] = useState(false)
@@ -147,7 +151,11 @@ function ResultRow({ item }: { item: ResourceResult }) {
     // Open a tab immediately so the browser doesn't block it after the fetch.
     const tab = window.open('about:blank', '_blank')
     if (!tab) {
-      alert('Please allow pop-ups for StudySync to view PDFs.')
+      void dialog.alert({
+        title: 'Pop-ups are blocked',
+        message: 'Please allow pop-ups for StudySync in your browser so the PDF can open in a new tab.',
+        tone: 'warning',
+      })
       return
     }
 
@@ -171,7 +179,11 @@ function ResultRow({ item }: { item: ResourceResult }) {
     } catch (error) {
       tab.close()
       console.error('Could not open resource:', error)
-      alert(error instanceof Error ? error.message : 'Could not open this PDF.')
+      void dialog.alert({
+        title: 'Could not open this PDF',
+        message: error instanceof Error ? error.message : 'Something went wrong while opening the file.',
+        tone: 'error',
+      })
     } finally {
       setOpening(false)
     }
@@ -421,7 +433,7 @@ export default function StudentSearch() {
   const isFiltering = Boolean(appliedQuery) || Object.values(filters).some(Boolean)
 
   return (
-    <div className="st-page st-search-page">
+    <div className="st-page st-page-fixed st-search-page">
       <header>
         <h1>Search StudySync</h1>
         <p className="st-sub">Find the academic resource you need.</p>
@@ -448,6 +460,7 @@ export default function StudentSearch() {
             { label: 'Endsem', icon: FileCheck, className: 'st-summary-endsem' },
             { label: 'Lab Test', icon: ClipboardList, className: 'st-summary-lab' },
             { label: 'Tutorials', icon: BookOpen, className: 'st-summary-tutorials' },
+            { label: 'Quiz', icon: ListChecks, className: 'st-summary-quiz' },
           ].map(({ label, icon: Icon, className }) => (
             <article className={`st-summary-card ${className}`} key={label}>
               <div className="st-summary-icon"><Icon size={20} aria-hidden="true" /></div>

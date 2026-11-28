@@ -44,9 +44,30 @@ def latest_decisions(limit: int) -> list[SubmissionRow]:
     rows = (
         admin().table("resource_submissions").select("*")
         .in_("status", ["approved", "rejected"])
-        .order("reviewed_at", desc=True).limit(limit).execute().data
+        .order("reviewed_at", desc=True, nullsfirst=False).limit(limit).execute().data
+    )
+    # direct uploads are 'approved' without ever being reviewed; they are not decisions
+    return [SubmissionRow.model_validate(row) for row in rows if row.get("reviewed_at")]
+
+
+def latest_pending_requests(limit: int) -> list[SubmissionRow]:
+    """Newest uploads waiting for an admin (new course/department requests)."""
+    rows = (
+        admin().table("resource_submissions").select("*")
+        .eq("status", "pending")
+        .order("created_at", desc=True).limit(limit).execute().data
     )
     return [SubmissionRow.model_validate(row) for row in rows]
+
+
+def latest_removals(limit: int) -> list[SubmissionRow]:
+    """Newest resources an admin soft-deleted."""
+    rows = (
+        admin().table("resource_submissions").select("*")
+        .eq("status", "deleted")
+        .order("deleted_at", desc=True, nullsfirst=False).limit(limit).execute().data
+    )
+    return [SubmissionRow.model_validate(row) for row in rows if row.get("deleted_at")]
 
 
 def latest_courses(limit: int) -> list[CourseOut]:

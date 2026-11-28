@@ -253,7 +253,7 @@
 .st-summary-heading p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
 .st-summary-error { color: #b42318; font-size: 12px; }
 .st-summary-grid {
-  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px;
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px;
 }
 .st-summary-card {
   min-width: 0; display: flex; align-items: center; gap: 11px;
@@ -271,6 +271,7 @@
 .st-summary-endsem .st-summary-icon { background: #eaf2ff; color: #3b82f6; }
 .st-summary-lab .st-summary-icon { background: #e9f8f1; color: #24966b; }
 .st-summary-tutorials .st-summary-icon { background: #fff5e5; color: #d99018; }
+.st-summary-quiz .st-summary-icon { background: #fdeaf3; color: #d4448a; }
 
 @media (max-width: 1100px) {
   .st-summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -325,4 +326,28 @@
 
 .st-search-page .st-results::-webkit-scrollbar-track {
   background: transparent;
+}
+
+/* ======================================================================
+   Page scrolling. The shell is exactly one screen tall and never scrolls.
+   A page marked .st-page-fixed keeps its heading and controls in place;
+   only the part marked .st-fill (a list, table or form) scrolls.
+   ====================================================================== */
+.st-main:has(.st-page-fixed) { overflow: hidden; }
+.st-page-fixed { height: 100%; display: flex; flex-direction: column; overflow: hidden; padding-bottom: 24px; }
+.st-page-fixed > * { flex-shrink: 0; }
+.st-page-fixed > .st-fill {
+  flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: 2px 6px 8px 2px; scrollbar-width: thin; scrollbar-color: #c9cce0 transparent;
+}
+.st-page-fixed > .st-fill::-webkit-scrollbar,
+.st-page-fixed .st-scroll-area::-webkit-scrollbar { width: 7px; height: 7px; }
+.st-page-fixed > .st-fill::-webkit-scrollbar-thumb,
+.st-page-fixed .st-scroll-area::-webkit-scrollbar-thumb { background: #c9cce0; border-radius: 10px; }
+
+/* very short windows: fall back to scrolling the page so nothing becomes unreachable */
+@media (max-height: 600px) {
+  .st-main:has(.st-page-fixed) { overflow-y: auto; }
+  .st-page-fixed, .st-page-fixed.st-search-page { height: auto; overflow: visible; }
+  .st-page-fixed > .st-fill, .st-search-page .st-results { overflow: visible; }
 }

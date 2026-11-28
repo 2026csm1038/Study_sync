@@ -206,7 +206,7 @@ export default function ManageCourses() {
   }
 
   return (
-    <div className="st-page mc-page">
+    <div className="st-page st-page-fixed mc-page">
       {toast && (
         <div className="mc-toast" role="status">
           <Check size={18} aria-hidden="true" />

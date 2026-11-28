@@ -79,9 +79,10 @@ export default function AdminRequestPreview() {
     } finally { setBusy(null) }
   }
 
-  return <div className="st-page rq-detail-page">
+  return <div className="st-page st-page-fixed rq-detail-page">
     <Link to="/admin/requests" className="rq-back"><ArrowLeft size={18} /> Back to Manage Requests</Link>
     <header className="rq-detail-title"><h1>Preview Request</h1><p className="st-sub">Review the details submitted by the student and inspect the PDF before deciding.</p></header>
+    <div className="st-fill">
     {toast && <p className="rq-success" role="status">{toast}</p>}
     {error && <p className="rq-error" role="alert">{error}</p>}
     {loading ? <div className="rq-card"><p className="rq-empty">Loading request details…</p></div> : item ? <>
@@ -130,5 +131,6 @@ export default function AdminRequestPreview() {
         </>}
       </div>}
     </> : null}
+    </div>
   </div>
 }

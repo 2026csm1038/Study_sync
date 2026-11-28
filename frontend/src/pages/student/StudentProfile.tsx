@@ -94,7 +94,7 @@ export default function StudentProfile() {
   const publishedCount = mine.filter((item) => item.status === 'approved').length
 
   return (
-    <div className="st-page sp-page">
+    <div className="st-page st-page-fixed sp-page">
       <header className="sp-page-heading">
         <div>
           <p className="sp-eyebrow">STUDYSYNC ACCOUNT</p>
@@ -103,6 +103,7 @@ export default function StudentProfile() {
         </div>
       </header>
 
+      <div className="st-fill">
       <section className="sp-identity" aria-label="Personal details">
         <div className="sp-avatar">{initials || <UserRound size={30} />}</div>
         <div className="sp-identity-main">
@@ -197,6 +198,7 @@ export default function StudentProfile() {
           </>
         )}
       </section>
+      </div>
     </div>
   )
 }

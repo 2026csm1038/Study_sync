@@ -218,7 +218,7 @@ def test_bad_files_are_rejected_before_anything_is_stored(env, kwargs, code):
 
 
 @pytest.mark.parametrize("overrides", [
-    {"exam": "Quiz"}, {"exam": None}, {"year": "1999"}, {"year": "2999"}, {"year": "abc"},
+    {"exam": "Pop Quiz"}, {"exam": None}, {"year": "1999"}, {"year": "2999"}, {"year": "abc"},
     {"year": None}, {"course_id": "not-a-uuid"}, {"course_id": None},   # no course at all
 ])
 def test_bad_details_are_422(env, overrides):

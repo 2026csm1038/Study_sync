@@ -1,3 +1,4 @@
+import { useDialog } from '../../components/DialogProvider'
 import { AlertTriangle, ChevronDown, ChevronUp, EyeOff, GraduationCap, Trash2, Undo2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../../lib/api'
@@ -60,6 +61,7 @@ function formatDate(iso: string): string {
 }
 
 export default function ManageFlags() {
+  const dialog = useDialog()
   const [flags, setFlags] = useState<Flag[]>([])
   const [filter, setFilter] = useState('open')
   const [expanded, setExpanded] = useState<string | null>(null)
@@ -133,13 +135,21 @@ export default function ManageFlags() {
   /** Soft delete: hidden from students, but kept so it can be restored. */
   async function remove(group: ResourceGroup) {
     const filename = group.resource.original_filename ?? 'this resource'
-    if (!window.confirm(`Remove “${filename}”?\n\nStudents will no longer see it. You can restore it later from this page.`)) return
-    const reason = window.prompt('Reason for removing it (optional):') ?? ''
+    const reason = await dialog.prompt({
+      title: `Remove “${filename}”?`,
+      message: 'Students will no longer see it. You can restore it later from this page.',
+      tone: 'danger',
+      confirmLabel: 'Remove',
+      label: 'Reason (optional)',
+      placeholder: 'e.g. Wrong paper, poor scan…',
+      optional: true,
+    })
+    if (reason === null) return
     setBusy(group.resource_id)
     try {
       await api(`/api/resource-flags/resources/${group.resource_id}`, {
         method: 'DELETE',
-        body: reason.trim() ? { reason: reason.trim() } : undefined,
+        body: reason ? { reason } : undefined,
       })
       if (expanded === group.resource_id) setExpanded(null)
       await load()
@@ -164,7 +174,13 @@ export default function ManageFlags() {
 
   async function deleteForever(group: ResourceGroup) {
     const filename = group.resource.original_filename ?? 'this resource'
-    if (!window.confirm(`Permanently delete “${filename}” from StudySync and Google Drive? This cannot be undone.`)) return
+    const ok = await dialog.confirm({
+      title: 'Delete permanently?',
+      message: `“${filename}” will be erased from StudySync and Google Drive. This cannot be undone.`,
+      tone: 'danger',
+      confirmLabel: 'Delete permanently',
+    })
+    if (!ok) return
     setBusy(group.resource_id)
     try {
       await api(`/api/resource-flags/resources/${group.resource_id}/permanent`, { method: 'DELETE' })
@@ -178,7 +194,7 @@ export default function ManageFlags() {
   }
 
   return (
-    <div className="st-page">
+    <div className="st-page st-page-fixed">
       <header className="fl-header">
         <div>
           <h1>Resource Reports</h1>
@@ -238,7 +254,7 @@ export default function ManageFlags() {
           <span>Nothing has been flagged in this category.</span>
         </div>
       ) : (
-        <ul className="fl-list">
+        <ul className="fl-list st-fill">
           {groups.map((group) => {
             const isExpanded = expanded === group.resource_id
             const level = priorityOf(group.score)
