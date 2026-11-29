@@ -1,6 +1,6 @@
 import { CircleCheck, FileText, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react'
-import { api, ApiError } from '../../lib/api'
+import { api, ApiError, CATALOG_CACHE_MS } from '../../lib/api'
 import '../../upload.css'
 
 /* ------------------------------------------------------------------ types -- */
@@ -79,11 +79,11 @@ export default function UploadPdf() {
 
   // Existing endpoint: any logged-in user can list active courses.
   useEffect(() => {
-    api<Course[]>('/api/courses')
+    api<Course[]>('/api/courses', { cacheMs: CATALOG_CACHE_MS })
       .then(setCourses)
       .catch(() => setCourses([]))
     // used only to suggest names while typing a new course's department
-    api<Department[]>('/api/departments')
+    api<Department[]>('/api/departments', { cacheMs: CATALOG_CACHE_MS })
       .then(setDepartments)
       .catch(() => setDepartments([]))
   }, [])

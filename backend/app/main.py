@@ -1,5 +1,6 @@
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from .config import settings
 from .exceptions import AppError
@@ -42,6 +43,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Compress responses (course and resource lists are mostly repeated text), so less has to travel.
+app.add_middleware(GZipMiddleware, minimum_size=1024)
+
 
 @app.exception_handler(AppError)
 def handle_app_error(_request: Request, exc: AppError):

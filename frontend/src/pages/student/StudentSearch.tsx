@@ -13,7 +13,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { api, apiBlob } from '../../lib/api'
+import { api, apiBlob, CATALOG_CACHE_MS } from '../../lib/api'
 
 /* ------------------------------------------------------------------ types -- */
 
@@ -347,17 +347,17 @@ export default function StudentSearch() {
 
   // Existing endpoint: any logged-in user can list active courses.
   useEffect(() => {
-    api<Course[]>('/api/courses')
+    api<Course[]>('/api/courses', { cacheMs: CATALOG_CACHE_MS })
       .then(setCourses)
       .catch(() => setCourses([]))
 
     // Existing endpoint: any logged-in user can list departments.
-    api<Department[]>('/api/departments')
+    api<Department[]>('/api/departments', { cacheMs: CATALOG_CACHE_MS })
       .then(setDepartments)
       .catch(() => setDepartments([]))
 
     // Student-safe endpoint: returns counts of approved resources only.
-    api<ResourceSummary>('/api/resources/summary')
+    api<ResourceSummary>('/api/resources/summary', { cacheMs: 30_000 })
       .then(setSummary)
       .catch((error) => {
         setSummaryError(error instanceof Error ? error.message : 'Could not load resource summary.')

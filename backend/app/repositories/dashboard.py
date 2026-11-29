@@ -25,8 +25,12 @@ def count_courses() -> int:
     return _count("courses")
 
 
+def count_approved_of_type(exam_type: str) -> int:
+    return _count("resource_submissions", status="approved", exam_type=exam_type)
+
+
 def count_approved_by_type(exam_types: list[str]) -> dict[str, int]:
-    return {t: _count("resource_submissions", status="approved", exam_type=t) for t in exam_types}
+    return {t: count_approved_of_type(t) for t in exam_types}
 
 
 def latest_submissions(limit: int) -> list[SubmissionRow]:

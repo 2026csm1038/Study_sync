@@ -1,4 +1,10 @@
-"""Business logic for the Admin Dashboard."""
+"""Business logic for the Admin Dashboard.
+
+The dashboard needs about a dozen independent database reads. Run one after another, each waits for the
+network round trip of the one before it; here they run side by side, so the page takes about as long as
+the slowest single read.
+"""
+from concurrent.futures import ThreadPoolExecutor
 from typing import get_args
 
 from ..repositories import dashboard as stats
@@ -7,6 +13,14 @@ from ..schemas.dashboard import ActivityOut, DashboardOut
 from ..schemas.submission import ExamType, SubmissionRow
 
 EXAM_TYPES = list(get_args(ExamType))
+
+_pool = ThreadPoolExecutor(max_workers=10, thread_name_prefix="dashboard")
+
+
+def _parallel(*calls):
+    """Run the callables at the same time and return their results in the same order."""
+    futures = [_pool.submit(call) for call in calls]
+    return [future.result() for future in futures]
 
 
 def _title(row: SubmissionRow, codes: dict[str, str]) -> str:
@@ -17,18 +31,23 @@ def _title(row: SubmissionRow, codes: dict[str, str]) -> str:
 def _activity(limit: int) -> list[ActivityOut]:
     """Recent Activity has two tabs. Admin: what admins did (their uploads, approvals, rejections, removals,
     courses added). Student: what students and professors did (published uploads, new-course requests)."""
-    uploads = stats.latest_submissions(limit)
-    requests = stats.latest_pending_requests(limit)
-    decisions = stats.latest_decisions(limit)
-    removals = stats.latest_removals(limit)
-    courses = stats.latest_courses(limit)
+    uploads, requests, decisions, removals, courses = _parallel(
+        lambda: stats.latest_submissions(limit),
+        lambda: stats.latest_pending_requests(limit),
+        lambda: stats.latest_decisions(limit),
+        lambda: stats.latest_removals(limit),
+        lambda: stats.latest_courses(limit),
+    )
 
     rows = uploads + requests + decisions + removals
-    codes = stats.course_codes([row.course_id for row in rows if row.course_id])
-    people = profiles.get_many(
+    person_ids = (
         [row.uploaded_by for row in rows]
         + [row.reviewed_by for row in decisions if row.reviewed_by]
         + [row.deleted_by for row in removals if row.deleted_by]
+    )
+    codes, people = _parallel(
+        lambda: stats.course_codes([row.course_id for row in rows if row.course_id]),
+        lambda: profiles.get_many(person_ids),
     )
 
     def name(user_id: str | None) -> str | None:
@@ -90,11 +109,16 @@ def _activity(limit: int) -> list[ActivityOut]:
 
 
 def build(activity_limit: int = 20) -> DashboardOut:
-    by_type = stats.count_approved_by_type(EXAM_TYPES)
+    # start every count first, then build the activity list while they run
+    students = _pool.submit(stats.count_students)
+    total_courses = _pool.submit(stats.count_courses)
+    type_counts = {t: _pool.submit(stats.count_approved_of_type, t) for t in EXAM_TYPES}
+    activity = _activity(activity_limit)
+    by_type = {t: future.result() for t, future in type_counts.items()}
     return DashboardOut(
-        total_students=stats.count_students(),
-        total_courses=stats.count_courses(),
+        total_students=students.result(),
+        total_courses=total_courses.result(),
         total_resources=sum(by_type.values()),
         resources_by_type=by_type,
-        recent_activity=_activity(activity_limit),
+        recent_activity=activity,
     )

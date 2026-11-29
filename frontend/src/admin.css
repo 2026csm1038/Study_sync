@@ -312,3 +312,14 @@
   .ad-stat-icon { width: 38px; height: 38px; }
   .ad-stat strong { font-size: 21px; }
 }
+
+
+/* ---------- Manage Courses: Courses | Departments tabs ---------- */
+.mc-tabs { display: inline-flex; gap: 4px; margin: 0 0 18px; padding: 4px; background: #f1f2f9; border-radius: 12px; }
+.mc-tab { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 18px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: background .15s, color .15s; }
+.mc-tab:hover { color: var(--dark); }
+.mc-tab-active { background: #fff; color: var(--purple); box-shadow: 0 1px 3px rgba(23, 32, 51, .1); }
+.mc-toolbar-departments { grid-template-columns: minmax(240px, 1fr) auto auto; }
+.mc-optional { font-style: normal; font-weight: 450; color: var(--muted); }
+@media (max-width: 720px) { .mc-toolbar-departments { grid-template-columns: 1fr; } }
+.mc-tabs { align-self: flex-start; }

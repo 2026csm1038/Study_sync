@@ -1,6 +1,7 @@
 import { useMemo, useEffect, useState, type FormEvent } from 'react'
 import {
   BookOpen,
+  Building2,
   Check,
   ChevronDown,
   GraduationCap,
@@ -10,6 +11,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
+import DepartmentsPanel from '../../components/DepartmentsPanel'
 import { api, ApiError } from '../../lib/api'
 
 type Course = {
@@ -73,6 +75,7 @@ export default function ManageCourses() {
   const [toast, setToast] = useState('')
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
+  const [tab, setTab] = useState<'courses' | 'departments'>('courses')
 
   useEffect(() => {
     let cancelled = false
@@ -100,6 +103,15 @@ export default function ManageCourses() {
     void loadPageData()
     return () => { cancelled = true }
   }, [])
+
+  /** A department was added, renamed or deleted on the other tab: refresh the lists used by the course form. */
+  async function reloadDepartments() {
+    try {
+      setDepartments(await api<Department[]>('/api/departments'))
+    } catch {
+      /* the Courses tab keeps showing what it had */
+    }
+  }
 
   const departmentById = useMemo(
     () => new Map(departments.map((department) => [department.id, department])),
@@ -217,13 +229,43 @@ export default function ManageCourses() {
       <header className="mc-header">
         <div>
           <h1>Manage Courses</h1>
-          <p className="st-sub">Manage the courses available on StudySync.</p>
+          <p className="st-sub">Manage the courses and departments available on StudySync.</p>
         </div>
-        <button type="button" className="ad-btn ad-btn-primary mc-add-button" onClick={openAdd}>
-          <Plus size={17} aria-hidden="true" />
-          Add Course
-        </button>
+        {tab === 'courses' && (
+          <button type="button" className="ad-btn ad-btn-primary mc-add-button" onClick={openAdd}>
+            <Plus size={17} aria-hidden="true" />
+            Add Course
+          </button>
+        )}
       </header>
+
+      <div className="mc-tabs" role="tablist" aria-label="Courses or departments">
+        {(['courses', 'departments'] as const).map((name) => (
+          <button
+            key={name}
+            type="button"
+            role="tab"
+            aria-selected={tab === name}
+            className={`mc-tab${tab === name ? ' mc-tab-active' : ''}`}
+            onClick={() => setTab(name)}
+          >
+            {name === 'courses' ? <BookOpen size={16} aria-hidden="true" /> : <Building2 size={16} aria-hidden="true" />}
+            {name === 'courses' ? 'Courses' : 'Departments'}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'departments' && (
+        <DepartmentsPanel
+          onChanged={() => {
+            void reloadDepartments()
+            // department names/codes shown in the course table must follow a rename
+          }}
+          onNotify={notify}
+        />
+      )}
+
+      {tab === 'courses' && <>
 
       <section className="mc-toolbar" aria-label="Filter courses">
         <label className="mc-search">
@@ -337,6 +379,7 @@ export default function ManageCourses() {
           </div>
         )}
       </section>
+      </>}
 
       {modal && (
         <div className="mc-overlay" onMouseDown={(event) => {

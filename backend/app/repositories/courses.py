@@ -11,6 +11,7 @@ from uuid import UUID
 
 from postgrest.exceptions import APIError
 
+from .. import cache
 from ..exceptions import BadRequest, Conflict, NotFound
 from ..schemas.course import CourseCreate, CourseOut, CourseUpdate
 from ..supabase_client import admin
@@ -45,6 +46,22 @@ def list_courses(
     search: str | None = None,
     include_inactive: bool = False,
 ) -> list[CourseOut]:
+    # The same few lists (all courses, one department, one semester) are asked for again and again by
+    # the student pages, so they are cached briefly. Searches are typed text: never cached.
+    key = ("courses", str(department_id), semester, include_inactive)
+    if search:
+        return _load_courses(department_id, semester, search, include_inactive)
+    return cache.catalog.get_or_set(
+        key, cache.CATALOG_TTL_SECONDS, lambda: _load_courses(department_id, semester, None, include_inactive)
+    )
+
+
+def _forget_cached_courses() -> None:
+    """Any write to courses clears every cached list."""
+    cache.catalog.clear_prefix("courses")
+
+
+def _load_courses(department_id, semester, search, include_inactive) -> list[CourseOut]:
     query = _table().select("*")
     if not include_inactive:
         query = query.eq("is_active", True)
@@ -78,6 +95,8 @@ def create_course(data: CourseCreate) -> CourseOut:
         rows = _table().insert(data.model_dump(mode="json")).execute().data
     except APIError as exc:
         raise _translate(exc, action="create")
+    finally:
+        _forget_cached_courses()
     return CourseOut.model_validate(rows[0])
 
 
@@ -88,6 +107,8 @@ def update_course(course_id: UUID, data: CourseUpdate) -> CourseOut:
         rows = _table().update(changes).eq("id", str(course_id)).execute().data
     except APIError as exc:
         raise _translate(exc, action="update")
+    finally:
+        _forget_cached_courses()
     if not rows:
         raise NotFound("Course not found.")
     return CourseOut.model_validate(rows[0])
@@ -98,6 +119,8 @@ def delete_course(course_id: UUID) -> None:
         rows = _table().delete().eq("id", str(course_id)).execute().data
     except APIError as exc:
         raise _translate(exc, action="delete")
+    finally:
+        _forget_cached_courses()
     if not rows:
         raise NotFound("Course not found.")
 
@@ -108,3 +131,12 @@ def get_many(course_ids: list[str]) -> dict[str, CourseOut]:
         return {}
     rows = _table().select("*").in_("id", list(set(course_ids))).execute().data
     return {str(r["id"]): CourseOut.model_validate(r) for r in rows}
+
+
+def count_by_department() -> dict[str, int]:
+    """{department_id: how many courses} for every department (inactive courses included)."""
+    counts: dict[str, int] = {}
+    for row in _table().select("department_id").limit(10000).execute().data:
+        key = str(row["department_id"])
+        counts[key] = counts.get(key, 0) + 1
+    return counts
