@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AuthLinkRedirect } from './components/AuthLinkRedirect'
 import { GuestRoute, ProtectedRoute } from './components/RouteGuards'
 import { AuthProvider } from './context/AuthContext'
 import ForgotPassword from './pages/ForgotPassword'
@@ -25,6 +26,7 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <AuthLinkRedirect />
         <Routes>
           <Route path="/" element={<Home />} />
 
