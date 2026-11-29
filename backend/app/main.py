@@ -21,9 +21,23 @@ app = FastAPI(
     description="Backend API for the StudySync academic resource portal.",
 )
 
+# Normalize frontend_url (strip trailing slash and support comma-separated URLs if needed)
+configured_origins = [
+    origin.strip().rstrip("/")
+    for origin in settings.frontend_url.split(",")
+    if origin.strip()
+]
+
+# Always keep localhost for local dev alongside your deployed Vercel frontend URL(s)
+allowed_origins = list(dict.fromkeys([
+    "http://localhost:5173",
+    *configured_origins,
+]))
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[settings.frontend_url],
+    allow_origins=allowed_origins,
+    allow_origin_regex=r"https://.*\.vercel\.app",  # Optional: allows Vercel preview deployments
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

@@ -2,6 +2,7 @@
 import os
 from functools import lru_cache
 from pathlib import Path
+import json
 from io import BytesIO
 
 from fastapi import HTTPException, UploadFile, status
@@ -13,30 +14,35 @@ from googleapiclient.http import MediaIoBaseDownload
 
 DRIVE_SCOPE = ["https://www.googleapis.com/auth/drive"]
 SHARED_DRIVE_ID = os.getenv("GOOGLE_SHARED_DRIVE_ID", "").strip()
-SERVICE_ACCOUNT_FILE = os.getenv("GOOGLE_SERVICE_ACCOUNT_FILE", "").strip()
+SERVICE_ACCOUNT_JSON = os.getenv("GOOGLE_SERVICE_ACCOUNT_JSON", "").strip()
 
 
 def _credentials() -> Credentials:
-    if not SHARED_DRIVE_ID or not SERVICE_ACCOUNT_FILE:
+    if not SHARED_DRIVE_ID or not SERVICE_ACCOUNT_JSON:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Google Drive is not configured. Set GOOGLE_SHARED_DRIVE_ID and GOOGLE_SERVICE_ACCOUNT_FILE.",
+            detail=(
+                "Google Drive is not configured. Set "
+                "GOOGLE_SHARED_DRIVE_ID and GOOGLE_SERVICE_ACCOUNT_JSON."
+            ),
         )
-    path = Path(SERVICE_ACCOUNT_FILE).expanduser()
-    if not path.is_file():
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Google service-account JSON file was not found at the configured path.",
-        )
+
     try:
-        return Credentials.from_service_account_file(str(path), scopes=DRIVE_SCOPE)
+        # Parse the JSON contents directly from the environment variable.
+        service_account_info = json.loads(SERVICE_ACCOUNT_JSON)
+
+        # Create Google credentials without requiring a physical JSON file.
+        return Credentials.from_service_account_info(
+            service_account_info,
+            scopes=DRIVE_SCOPE,
+        )
+
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Could not load Google service-account credentials.",
         ) from exc
-
-
+    
 @lru_cache(maxsize=1)
 def _drive_service():
     return build("drive", "v3", credentials=_credentials(), cache_discovery=False)
