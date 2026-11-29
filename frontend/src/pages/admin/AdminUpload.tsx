@@ -1,6 +1,6 @@
 import { CircleCheck, FileText, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react'
-import { api, ApiError } from '../../lib/api'
+import { api, ApiError, CATALOG_CACHE_MS } from '../../lib/api'
 import '../../upload.css'
 
 type Course = { id: string; course_code: string; course_name: string }
@@ -60,8 +60,8 @@ export default function AdminUpload() {
   useEffect(() => {
     let cancelled = false
     Promise.all([
-      api<Course[]>('/api/courses'),
-      api<Department[]>('/api/departments'),
+      api<Course[]>('/api/courses', { cacheMs: CATALOG_CACHE_MS }),
+      api<Department[]>('/api/departments', { cacheMs: CATALOG_CACHE_MS }),
     ]).then(([courseRows, departmentRows]) => {
       if (cancelled) return
       setCourses(courseRows)

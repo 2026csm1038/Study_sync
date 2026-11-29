@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { BookOpen, Flag, GraduationCap, Mail, UserRound } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
-import { api } from '../../lib/api'
+import { api, CATALOG_CACHE_MS } from '../../lib/api'
 import '../../upload.css'
 import '../../profile.css'
 
@@ -70,7 +70,7 @@ export default function StudentProfile() {
   useEffect(() => {
     let active = true
     Promise.allSettled([
-      api<Course[]>('/api/courses'),
+      api<Course[]>('/api/courses', { cacheMs: CATALOG_CACHE_MS }),
       api<Mine[]>('/api/submissions/mine'),
       api<MyFlag[]>('/api/resource-flags/mine'),
     ]).then(([courseResult, uploadResult, flagResult]) => {

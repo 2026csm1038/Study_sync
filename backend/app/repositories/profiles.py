@@ -1,4 +1,5 @@
 """All reads of the `profiles` table. Returns Pydantic ProfileRow objects, never raw dicts."""
+from .. import cache
 from ..schemas.profile import ProfileRow
 from ..supabase_client import admin
 
@@ -44,3 +45,4 @@ def make_professor(user_id: str) -> None:
         .eq("role", "student")
         .execute()
     )
+    cache.sessions.clear()  # anybody logged in as this user must be looked up again

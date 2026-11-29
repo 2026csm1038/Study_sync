@@ -237,6 +237,7 @@ def refresh(body: RefreshRequest):
 def logout(credentials=Depends(deps.bearer_scheme)):
     """End the session on the Supabase side. Always succeeds, so a stale token never blocks logout."""
     if credentials is not None:
+        deps.forget_session(credentials.credentials)
         try:
             supabase_client.admin().auth.admin.sign_out(credentials.credentials, "local")
         except Exception:

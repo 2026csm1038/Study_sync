@@ -6,6 +6,11 @@
  *
  * It adds the login token to every request and, if the token has expired,
  * quietly gets a new one and retries once. Teammates: use this for all your calls.
+ *
+ * Speed: lists that rarely change (courses, departments) can be remembered for a minute with
+ *   api<Department[]>('/api/departments', { cacheMs: 60_000 })
+ * so moving between pages does not fetch them again, and two components asking at the same moment share
+ * one request. Any successful POST/PATCH/PUT/DELETE, a logout and an expired session clear the memory.
  */
 
 // In development the Vite proxy forwards /api to port 8000, so this stays empty.
@@ -15,7 +20,20 @@ const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 const ACCESS_KEY = 'studysync.access_token'
 const REFRESH_KEY = 'studysync.refresh_token'
 
+/** How long pages reuse the course and department lists. */
+export const CATALOG_CACHE_MS = 60_000
+
 export const SESSION_EXPIRED_EVENT = 'studysync:session-expired'
+
+/** Answers remembered for GET calls that passed `cacheMs`, plus requests still on their way. */
+const remembered = new Map<string, { at: number; data: unknown }>()
+const onTheWay = new Map<string, Promise<unknown>>()
+
+/** Forget every remembered answer (after a change, and whenever the logged-in user changes). */
+export function clearApiCache() {
+  remembered.clear()
+  onTheWay.clear()
+}
 
 export class ApiError extends Error {
   status: number
@@ -52,6 +70,7 @@ export const tokenStore = {
     }
   },
   clear() {
+    clearApiCache() // never show one user's remembered data to the next
     try {
       localStorage.removeItem(ACCESS_KEY)
       localStorage.removeItem(REFRESH_KEY)
@@ -66,6 +85,8 @@ type RequestOptions = {
   body?: unknown
   /** Send the login token. Defaults to true. Use false for login, signup, etc. */
   auth?: boolean
+  /** GET only: reuse the answer for this many milliseconds, and share one request between callers. */
+  cacheMs?: number
 }
 
 /** FastAPI errors come as {detail: "text"} or, for bad input, {detail: [{msg: ...}]}. */
@@ -122,7 +143,31 @@ function refreshTokens(): Promise<boolean> {
   return refreshInFlight
 }
 
-export async function api<T = unknown>(path: string, options: RequestOptions = {}): Promise<T> {
+export function api<T = unknown>(path: string, options: RequestOptions = {}): Promise<T> {
+  const method = options.method ?? 'GET'
+  if (method !== 'GET' || !options.cacheMs || options.auth === false) {
+    return request<T>(path, options).then((data) => {
+      if (method !== 'GET') clearApiCache() // something changed: whatever was remembered may be out of date
+      return data
+    })
+  }
+
+  const hit = remembered.get(path)
+  if (hit && Date.now() - hit.at < options.cacheMs) return Promise.resolve(hit.data as T)
+  const pending = onTheWay.get(path)
+  if (pending) return pending as Promise<T>
+
+  const started = request<T>(path, options)
+    .then((data) => {
+      remembered.set(path, { at: Date.now(), data })
+      return data
+    })
+    .finally(() => onTheWay.delete(path))
+  onTheWay.set(path, started)
+  return started
+}
+
+async function request<T>(path: string, options: RequestOptions): Promise<T> {
   const useAuth = options.auth !== false
 
   let res = await send(path, options, useAuth ? tokenStore.access : null)

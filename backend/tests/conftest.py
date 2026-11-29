@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
-from app import supabase_client
+from app import cache, deps, supabase_client
 from app.main import app
 from app.routers import auth as auth_mod
 from app.services import google_drive, storage
@@ -96,6 +96,16 @@ def make_course(code, name, dept=DEPT_CSE, semester=3, active=True):
 def make_session(user=STUDENT):
     u = NS(id=user["id"], email=user["email"], identities=[object()])
     return NS(access_token="AT", refresh_token="RT", expires_in=3600, user=u)
+
+
+@pytest.fixture(autouse=True)
+def no_caching(monkeypatch):
+    """Tests change the fake database directly and switch users on the same token, so by default nothing is
+    cached. tests/test_caching.py turns the caches on to test them."""
+    monkeypatch.setattr(deps, "AUTH_CACHE_SECONDS", 0)
+    monkeypatch.setattr(cache, "CATALOG_TTL_SECONDS", 0)
+    cache.sessions.clear()
+    cache.catalog.clear()
 
 
 @pytest.fixture
