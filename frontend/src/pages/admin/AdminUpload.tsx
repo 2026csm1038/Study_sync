@@ -22,8 +22,8 @@ type FormErrors = Partial<Record<'file' | keyof UploadForm, string>>
 const NEW_COURSE = '__new__'
 const SEMESTERS = Array.from({ length: 12 }, (_, i) => String(i + 1))
 const YEARS = ['2026', '2025', '2024', '2023']
-const EXAM_TYPES = ['Midsem', 'Endsem', 'Lab Test', 'Tutorials']
-const MAX_BYTES = 2 * 1024 * 1024
+const EXAM_TYPES = ['Midsem', 'Endsem', 'Lab Test', 'Tutorials', 'Quiz', 'Notes']
+const MAX_BYTES = 10 * 1024 * 1024
 
 const EMPTY_FORM: UploadForm = {
   courseId: '',
@@ -92,7 +92,7 @@ export default function AdminUpload() {
       setErrors((current) => ({ ...current, file: 'Only PDF files are allowed.' }))
     } else if (picked.size > MAX_BYTES) {
       setFile(null)
-      setErrors((current) => ({ ...current, file: 'The file is larger than 2 MB.' }))
+      setErrors((current) => ({ ...current, file: 'The file is larger than 10 MB.' }))
     } else {
       setFile(picked)
       setErrors((current) => ({ ...current, file: undefined }))
@@ -222,7 +222,7 @@ export default function AdminUpload() {
             onChange={(event: ChangeEvent<HTMLInputElement>) => pickFile(event.target.files?.[0])}
           />
           <strong>+ Drop PDF here or choose file</strong>
-          <span>PDF only · max size 2MB</span>
+          <span>PDF only · max size 10MB</span>
         </label>
         {errors.file && <p className="up-error" role="alert">{errors.file}</p>}
 
@@ -297,7 +297,7 @@ export default function AdminUpload() {
           </label>
 
           <label className="up-field">
-            <span>Exam Type</span>
+            <span>Resource Type</span>
             <select value={form.examType} onChange={(event) => setField('examType', event.target.value)}>
               <option value="">Select exam type</option>
               {EXAM_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}

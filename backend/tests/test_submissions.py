@@ -210,7 +210,7 @@ def test_login_is_required(env):
     ({"content": b"%PDF-1.4 this is not really a pdf"}, 415),                      # header only, unreadable
     ({"filename": "paper.txt", "content_type": "text/plain"}, 415),                # wrong type
     ({"content": b""}, 400),                                                       # empty
-    ({"content": make_pdf() + b"0" * (2 * 1024 * 1024)}, 413),                     # over 2 MB
+    ({"content": make_pdf() + b"0" * (10 * 1024 * 1024)}, 413),                     # over 10 MB
 ])
 def test_bad_files_are_rejected_before_anything_is_stored(env, kwargs, code):
     assert upload(env, **kwargs).status_code == code

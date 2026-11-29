@@ -16,14 +16,14 @@ from ..schemas.department import DepartmentOut
 from ..schemas.submission import NewCourse, SubmissionCreate, SubmissionInsert, SubmissionOut, SubmissionRow
 from . import catalog, google_drive, storage
 
-MAX_BYTES = 2 * 1024 * 1024  # keep in sync with the student upload UI
+MAX_BYTES = 10 * 1024 * 1024  # 10 MB; keep in sync with both upload UIs
 
 
 def read_pdf(file: UploadFile) -> bytes:
-    """Read and validate a small, non-empty, readable PDF before sending it to Drive."""
+    """Read and validate a non-empty, readable PDF up to 10 MB before sending it to Drive."""
     content = file.file.read(MAX_BYTES + 1)
     if len(content) > MAX_BYTES:
-        raise PayloadTooLarge("The file is larger than 2 MB.")
+        raise PayloadTooLarge("The file is larger than 10 MB.")
     if not content:
         raise BadRequest("The PDF is empty.")
 

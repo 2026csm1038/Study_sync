@@ -11,6 +11,7 @@ import {
   Trash2,
   XCircle,
   Users,
+  BookOpen,
   type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -45,6 +46,7 @@ const TYPES: { label: string; color: string; icon: LucideIcon }[] = [
   { label: 'Lab Test', color: '#34c38f', icon: ClipboardList },
   { label: 'Tutorials', color: '#f59e0b', icon: CircleHelp },
   { label: 'Quiz', color: '#ec4899', icon: ListChecks },
+  { label: 'Notes', color: '#8b5cf6', icon: BookOpen },
 ]
 
 const ACTIVITY_ICON: Record<ActivityKind, { icon: LucideIcon; className: string }> = {
@@ -106,7 +108,7 @@ export default function AdminDashboard() {
 
   const stats: { label: string; value: number | null; icon: LucideIcon }[] = [
     { label: 'Total Students', value: data?.total_students ?? null, icon: Users },
-    { label: 'Total Courses', value: data?.total_courses ?? null, icon: GraduationCap },
+    //{ label: 'Total Courses', value: data?.total_courses ?? null, icon: GraduationCap },
     ...TYPES.map((t) => ({ label: t.label, value: data ? (data.resources_by_type[t.label] ?? 0) : null, icon: t.icon })),
   ]
 
@@ -212,28 +214,45 @@ export default function AdminDashboard() {
           )}
         </section>
 
-        <section className="ad-panel" aria-label="Resource overview">
-          <h2>Resource Overview</h2>
-          <div className="ad-overview">
-            <div
-              className="ad-donut"
-              style={{ background: `conic-gradient(${ring})` }}
-              role="img"
-              aria-label="Share of published papers by type"
-            />
-            <ul className="ad-legend">
-              {segments.map((s) => (
-                <li key={s.label}>
-                  <i style={{ background: s.color }} aria-hidden="true" />
-                  <span>{s.label}</span>
-                  <strong>{fmt(s.value)}</strong>
-                  {total > 0 && s.value !== null && <em>{Math.round((s.value / total) * 100)}%</em>}
-                </li>
-              ))}
-            </ul>
-          </div>
-          {data && total === 0 && <p className="ad-empty">No published resources yet.</p>}
-        </section>
+        <section
+  className="ad-panel ad-panel-overview"
+  aria-label="Resource overview"
+>
+  <h2>Resource Overview</h2>
+
+  <div className="ad-overview">
+    <div className="ad-donut-wrap">
+      <div
+        className="ad-donut"
+        style={{ background: `conic-gradient(${ring})` }}
+        role="img"
+        aria-label="Share of published resources by type"
+      >
+        <div className="ad-donut-center">
+          <strong>{fmt(data?.total_resources ?? null)}</strong>
+          <span>Total Resources</span>
+        </div>
+      </div>
+    </div>
+
+    <ul className="ad-legend">
+      {segments.map((s) => (
+        <li key={s.label}>
+          <i style={{ background: s.color }} aria-hidden="true" />
+          <span>{s.label}</span>
+          <strong>{fmt(s.value)}</strong>
+          {total > 0 && s.value !== null && (
+            <em>{Math.round((s.value / total) * 100)}%</em>
+          )}
+        </li>
+      ))}
+    </ul>
+  </div>
+
+  {data && total === 0 && (
+    <p className="ad-empty">No published resources yet.</p>
+  )}
+</section>
       </div>
     </div>
   )

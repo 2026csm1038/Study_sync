@@ -101,7 +101,7 @@ def test_database_failure_deletes_orphaned_drive_file(env):
     ({"content": b"%PDF-1.4 not a readable pdf"}, 415),
     ({"filename": "paper.txt", "content_type": "text/plain"}, 415),
     ({"content": b""}, 400),
-    ({"content": make_pdf() + b"0" * (2 * 1024 * 1024)}, 413),
+    ({"content": make_pdf() + b"0" * (10 * 1024 * 1024)}, 413),
 ])
 def test_invalid_files_never_reach_google_drive(env, kwargs, code):
     assert upload(env, **kwargs).status_code == code

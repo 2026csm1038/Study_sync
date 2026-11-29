@@ -9,8 +9,20 @@ export default function Home() {
 
   // Wireframe: Login, Browse Resources and Upload Notes all lead to the Login page.
   // If the student is already logged in, take them straight to their dashboard instead.
-  const goToApp = () => navigate(profile ? homePathFor(profile.role) : '/login')
+const goToApp = () => {
+  navigate(profile ? homePathFor(profile.role) : '/login')
+}
 
+const goToUpload = () => {
+  if (!profile) {
+    navigate('/login', {
+      state: { from: '/student/upload' },
+    })
+    return
+  }
+
+  navigate(profile.role === 'admin' ? '/admin/upload' : '/student/upload')
+}
   return (
     <div className="app-shell">
       <header className="topbar">
@@ -38,7 +50,7 @@ export default function Home() {
                 <button className="primary-button" type="button" onClick={goToApp}>
                   Browse Resources
                 </button>
-                <button className="secondary-button" type="button" onClick={goToApp}>
+                <button className="secondary-button" type="button" onClick={goToUpload}>
                   Upload Notes
                 </button>
               </div>

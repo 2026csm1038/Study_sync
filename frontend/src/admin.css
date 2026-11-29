@@ -323,3 +323,80 @@
 .mc-optional { font-style: normal; font-weight: 450; color: var(--muted); }
 @media (max-width: 720px) { .mc-toolbar-departments { grid-template-columns: 1fr; } }
 .mc-tabs { align-self: flex-start; }
+/* ---------- Centred Resource Overview ---------- */
+
+.ad-panel-overview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.ad-panel-overview > h2 {
+  width: 100%;
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.ad-panel-overview .ad-overview {
+  width: 100%;
+  justify-content: center;
+  align-items: center;
+  gap: 36px;
+}
+
+.ad-donut-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ad-donut {
+  display: grid;
+  place-items: center;
+}
+
+.ad-donut-center {
+  position: absolute;
+  inset: 34px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #fff;
+  text-align: center;
+}
+
+.ad-donut-center strong {
+  color: var(--dark);
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.ad-donut-center span {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.ad-panel-overview .ad-legend {
+  flex: 0 1 340px;
+  width: 100%;
+}
+
+/* Smaller screens */
+@media (max-width: 720px) {
+  .ad-panel-overview .ad-overview {
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .ad-panel-overview .ad-legend {
+    max-width: 360px;
+  }
+}

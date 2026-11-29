@@ -49,10 +49,10 @@ export type ResourceResult = {
 
 /* -------------------------------------------------------- filter options -- */
 // Static lists taken from the wireframe. Change them here only.
-const CONTENT_TYPES = ['Midsem', 'Endsem', 'Lab Test', 'Tutorials', 'Quiz']
+const CONTENT_TYPES = ['Midsem', 'Endsem', 'Lab Test', 'Tutorials', 'Quiz', 'Notes']
 const YEARS = ['2026', '2025', '2024', '2023']
 const SEMESTERS = ['1', '2', '3', '4', '5', '6', '7', '8']
-const EXAM_TYPES = ['Midsem', 'Endsem', 'Lab Test', 'Tutorials', 'Quiz']
+const EXAM_TYPES = ['Midsem', 'Endsem', 'Lab Test', 'Quiz']
 
 const PAGE_SIZE = 50 // papers per request; "Load more" fetches the next 50
 
@@ -71,6 +71,7 @@ const TYPE_STYLE: Record<string, { icon: LucideIcon; className: string }> = {
   'Lab Test': { icon: ClipboardList, className: 'st-tag-assignment' },
   Tutorials: { icon: BookOpen, className: 'st-tag-quiz' },
   Quiz: { icon: ListChecks, className: 'st-tag-quiz' },
+  Notes: { icon: BookOpen, className: 'st-tag-quiz' }
 }
 
 /* ------------------------------------------------------------- components -- */
